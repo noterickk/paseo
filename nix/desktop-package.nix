@@ -83,6 +83,15 @@ buildNpmPackage {
 
   dontNpmBuild = true;
 
+  postPatch = ''  
+    # Cap Metro/jest-worker parallelism: each worker is a Node process with  
+    # its own heap; the default (CPU count - 1) OOMs small builders.  
+    substituteInPlace packages/app/metro.config.cjs \  
+      --replace-fail 'const config = getDefaultConfig(projectRoot);' \  
+        'const config = getDefaultConfig(projectRoot);  
+  config.maxWorkers = Number(process.env.PASEO_METRO_MAX_WORKERS ?? 2);'  
+  '';  
+
   env = {
     EXPO_NO_TELEMETRY = "1";
     # Expo's web build pulls in some pre-bundled assets; ensure it doesn't try
@@ -94,6 +103,7 @@ buildNpmPackage {
     # macOS runners, and 4 GB above that. 4096 MB is that 4 GB ceiling, so this
     # only raises the limit on smaller builders, like desktop-release.yml does.
     NODE_OPTIONS = "--max-old-space-size=4096";
+    PASEO_METRO_MAX_WORKERS = "2";
   };
 
   buildPhase = ''
